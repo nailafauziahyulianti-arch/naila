@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>N'Charm Store</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-XXXXXXXXXX');
+  </script>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Toko N'Charm</div>
+  <nav>
+    <a href="#beranda">Beranda</a>
+    <a href="#tentang">Tentang</a>
+    <a href="#sejarah">Sejarah</a>
+    <a href="#produk">Produk</a>
+    <a href="#kategori">Kategori</a>
+    <a href="#footer">Kontak</a>
+  </nav>
+  <div class="header-actions">
+    <div class="account-area" id="accountArea">
+      <button class="login-btn" id="loginBtn" onclick="openAuth()">👤 Masuk</button>
+    </div>
+    <button class="cart-btn" onclick="openCart()">🛒 Keranjang (<span id="cart-count">0</span>)</button>
+  </div>
+</header>
+
+<!-- CART MODAL -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCartOutside(event)">
+  <div class="cart-modal">
+    <div class="cart-modal__head">
+      <h3>Keranjang Belanja 🛍️</h3>
+      <button class="cart-close" onclick="closeCart()" aria-label="Tutup">✕</button>
+    </div>
+    <div class="cart-modal__body" id="cartBody">
+      <p class="cart-empty">Keranjang masih kosong nih, yuk belanja dulu~ 💖</p>
+    </div>
+    <div class="cart-modal__foot" id="cartFoot">
+      <div class="cart-total-row">
+        <span>Total</span>
+        <span id="cartTotal">Rp 0</span>
+      </div>
+      <input type="text" id="custName" class="cart-input" placeholder="Nama Lengkap" />
+      <input type="tel" id="custPhone" class="cart-input" placeholder="Nomor telepon (WhatsApp aktif)" />
+      <input type="text" id="custAddr" class="cart-input" placeholder="Alamat pengiriman" />
+
+      <div class="payment-section">
+        <p class="payment-title">Pilih Metode Pembayaran</p>
+        <label class="payment-option">
+          <input type="radio" name="payment" value="QRIS" checked />
+          <span>📱 e-wallet (Dana, OVO, dan GoPay)</span>
+        </label>
+        <label class="payment-option">
+          <input type="radio" name="payment" value="Transfer Bank BCA" />
+          <span>🏦 Transfer Bank (Semua BANK)</span>
+        </label>
+        <label class="payment-option">
+          <input type="radio" name="payment" value="COD (Bayar di Tempat)" />
+          <span>💵 COD (Bayar di Tempat)</span>
+        </label>
+      </div>
+
+      <button class="checkout-btn" id="checkoutBtn" onclick="checkout()">Bayar Sekarang 💳</button>
+    </div>
+
+    <!-- QRIS PAYMENT VIEW -->
+    <div class="cart-qris" id="cartQris">
+      <h3 id="qrisTitle">Scan QRIS untuk Membayar</h3>
+      <p class="qris-total">Total: <strong id="qrisTotal">Rp 0</strong></p>
+      <img src="poto.qr.jpeg" alt="QRIS Toko N'Charm" class="qris-img" />
+      <p class="qris-note">Buka aplikasi e-wallet (Dana, OVO, GoPay) atau m-banking kamu, pilih menu Scan QRIS, lalu arahkan kamera ke kode di atas.</p>
+      <button class="checkout-btn" id="qrisConfirmBtn" onclick="confirmQrisPaid()">Saya Sudah Bayar ✓</button>
+      <button class="qris-back" onclick="backToCartForm()">← Kembali ke keranjang</button>
+    </div>
+
+    <!-- SUCCESS VIEW -->
+    <div class="cart-success" id="cartSuccess">
+      <div class="success-icon">✅</div>
+      <h3>Pembayaran Berhasil!</h3>
+      <p class="success-sub">Terima Kasih atas Pesanan kamu sobat N'Charm. Pesanan sobat sudah kami terima. 
+      <p class="success-sub">Ditunggu kedatangan pesanannya ✨ </p>
+      <div class="success-box" id="successDetails"></div>
+      <p class="success-note">Konfirmasi & instruksi pembayaran lengkap juga sudah kami kirim via WhatsApp ke toko.</p>
+      <button class="checkout-btn" onclick="closeSuccess()">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT DETAIL MODAL -->
+<div class="product-overlay" id="productOverlay" onclick="closeProductModalOutside(event)">
+  <div class="product-modal" role="dialog" aria-modal="true" aria-labelledby="pdName">
+    <button class="product-close" onclick="closeProductModal()" aria-label="Tutup">✕</button>
+    <div class="product-modal__img-wrap">
+      <img id="pdImg" src="" alt="" />
+      <span class="badge" id="pdBadge"></span>
+    </div>
+    <div class="product-modal__body">
+      <span class="cat-tag" id="pdCat"></span>
+      <h3 id="pdName"></h3>
+      <div class="rating" id="pdRating"></div>
+      <div class="stok-info" id="pdStock"></div>
+      <p class="product-modal__desc" id="pdDesc"></p>
+      <div class="product-modal__price-row">
+        <div>
+          <div class="harga-old" id="pdOldPrice"></div>
+          <div class="harga" id="pdPrice"></div>
+        </div>
+        <button class="checkout-btn" id="pdAddBtn">+ Tambah ke Keranjang</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL (LOGIN / REGISTER) -->
+<div class="auth-overlay" id="authOverlay" onclick="closeAuthOutside(event)">
+  <div class="auth-modal">
+    <button class="product-close" onclick="closeAuth()" aria-label="Tutup">✕</button>
+
+    <!-- LOGIN VIEW -->
+    <div class="auth-view" id="authLoginView">
+      <h3>Masuk Akun 🌸</h3>
+      <p class="auth-sub">Masuk sebagai Pelanggan atau Admin Toko N'Charm</p>
+      <input type="text" id="loginUsername" class="cart-input" placeholder="Username" autocomplete="username" />
+      <input type="password" id="loginPassword" class="cart-input" placeholder="Password" autocomplete="current-password" />
+      <p class="auth-error" id="loginError"></p>
+      <button class="checkout-btn" onclick="doLogin()">Masuk</button>
+      <p class="auth-switch">Belum punya akun? <span onclick="showAuthView('register')">Daftar di sini</span></p>
+      <p class="auth-hint">Admin demo — Username: <strong>admin</strong> · Password: <strong>admin123</strong></p>
+    </div>
+
+    <!-- REGISTER VIEW -->
+    <div class="auth-view" id="authRegisterView" style="display:none;">
+      <h3>Daftar Akun Pelanggan 🎀</h3>
+      <p class="auth-sub">Buat akun untuk belanja lebih cepat & lacak pesananmu</p>
+      <input type="text" id="regName" class="cart-input" placeholder="Nama lengkap" />
+      <input type="text" id="regUsername" class="cart-input" placeholder="Username" autocomplete="username" />
+      <input type="password" id="regPassword" class="cart-input" placeholder="Password" autocomplete="new-password" />
+      <p class="auth-error" id="regError"></p>
+      <button class="checkout-btn" onclick="doRegister()">Daftar Sekarang</button>
+      <p class="auth-switch">Sudah punya akun? <span onclick="showAuthView('login')">Masuk di sini</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD MODAL -->
+<div class="admin-overlay" id="adminOverlay" onclick="closeAdminOutside(event)">
+  <div class="admin-modal">
+    <div class="cart-modal__head">
+      <h3>📦 Panel Admin — Kelola Stok</h3>
+      <button class="cart-close" onclick="closeAdmin()" aria-label="Tutup">✕</button>
+    </div>
+    <p class="auth-sub" style="padding:0 20px;">Tambah atau kurangi stok produk secara manual. Perubahan tersimpan otomatis.</p>
+    <div class="admin-body" id="adminBody"></div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="beranda">
+  <img src="potologo.jpeg" alt="N'Charm Banner" class="hero-img" />
+  <h1>Hallo Sobat N'Charm!!! 🌸<br>Selamat Datang Di Toko Online Kami</h1>
+  <p>Temukan Keycharm & Strap Handphone Tergemas Kamu 🎀</p>
+  <a href="#produk" class="btn-hero">Belanja Sekarang</a>
+</section>
+
+<!-- TENTANG / DESKRIPSI TOKO -->
+<section class="tentang-section" id="tentang">
+  <div class="tentang-wrap">
+    <div class="tentang-text">
+      <h2>Tentang N'Charm 🎀</h2>
+      <p class="tentang-desc">
+        <strong>N'Charm</strong> adalah toko aksesoris online asal Bandung yang berfokus pada
+        keycharm, strap handphone, dan resin keycharm handmade dengan desain manis, unik, dan
+        estetik. Setiap produk kami buat dan pilih dengan teliti, menggunakan bahan berkualitas
+        agar tidak hanya cantik dipandang, tapi juga awet dipakai sehari-hari maupun dijadikan
+        hadiah untuk orang tersayang.
+      </p>
+      <p class="tentang-desc">
+        Kami percaya, hal-hal kecil seperti gantungan kunci atau strap handphone bisa menambah
+        kilau dan mood di keseharianmu. Karena itu, N'Charm hadir untuk menemani gaya kamu dengan
+        aksesoris yang lucu, terjangkau, dan penuh detail dari yang minimalis sampai yang penuh
+        warna. 💖
+      </p>
+      <a href="#produk" class="btn-hero tentang-btn">Lihat Produk Kami</a>
+    </div>
+    <div class="tentang-highlights">
+      <div class="highlight-card">
+        <span>🎨</span>
+        <p><strong>Handmade</strong><br>Dibuat & dirangkai langsung dengan tangan, penuh detail.</p>
+      </div>
+      <div class="highlight-card">
+        <span>📦</span>
+        <p><strong>Dikemas Rapi</strong><br>Packing aman & estetik, siap dikirim ke seluruh Indonesia.</p>
+      </div>
+      <div class="highlight-card">
+        <span>💬</span>
+        <p><strong>Respon Cepat</strong><br>Fast response via WhatsApp untuk pertanyaan & pesanan.</p>
+      </div>
+      <div class="highlight-card">
+        <span>💳</span>
+        <p><strong>Pembayaran Fleksibel</strong><br>E-wallet, transfer bank, hingga COD.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEJARAH -->
+<section class="sejarah-section" id="sejarah">
+  <h2>Sejarah N'Charm 📖</h2>
+  <div class="sejarah-wrap">
+    <div class="sejarah-timeline">
+      <div class="sejarah-item">
+        <div class="sejarah-dot">🌱</div>
+        <div class="sejarah-content">
+          <h3>2023 — Awal Mula</h3>
+          <p>N'Charm lahir dari sebuah kamar kecil yang sunyi dan tenang di Bandung, dari yang awal nya hanya coba-coba berubah menjadi hobi sederhana yang merangkai gantungan kunci sebagai hadiah untuk teman-teman terdekat. Dari situ, banyak yang bertanya "ini beli di mana?" dan dari pertanyaan itulah N'Charm mulai dijual secara online lewat status WhatsApp dan Instagram pribadi.</p>
+        </div>
+      </div>
+      <div class="sejarah-item">
+        <div class="sejarah-dot">🧵</div>
+        <div class="sejarah-content">
+          <h3>2024 — Belajar & Bertumbuh</h3>
+          <p>Seiring bertambahnya pesanan, N'Charm mulai serius belajar teknik resin, macrame, dan pemilihan bahan berkualitas agar setiap produk tidak hanya lucu, tapi juga awet dipakai sehari-hari. Koleksi pun berkembang dari keycharm sederhana menjadi strap handphone dan resin keycharm dengan desain yang lebih beragam.</p>
+        </div>
+      </div>
+      <div class="sejarah-item">
+        <div class="sejarah-dot">🏬</div>
+        <div class="sejarah-content">
+          <h3>2025 — Toko Resmi</h3>
+          <p>N'Charm resmi membuka toko fisik kecil di Jl. Cibolerang, Bandung, sekaligus merapikan sistem pemesanan agar pelanggan dari luar kota bisa berbelanja dengan lebih mudah dan aman melalui katalog online.</p>
+        </div>
+      </div>
+      <div class="sejarah-item">
+        <div class="sejarah-dot">💖</div>
+        <div class="sejarah-content">
+          <h3>2025–Sekarang — N'Charm untuk Semua</h3>
+          <p>Kini N'Charm telah dipercaya oleh ratusan pelanggan sebagai teman aksesoris harian yang manis, terjangkau, dan penuh detail. Setiap produk dibuat dengan cinta, dengan harapan bisa menambah kilau kecil di keseharian setiap Sobat N'Charm. 🎀</p>
+        </div>
+      </div>
+    </div>
+    <div class="sejarah-values">
+      <div class="value-card">
+        <span>✨</span>
+        <p><strong>Kualitas</strong><br> Di buat dari bahan premium, tahan lama, dan dibuat dengan teliti.</p>
+      </div>
+      <div class="value-card">
+        <span>💌</span>
+        <p><strong>Personal</strong><br>Setiap pesanan dilayani dengan hangat, seperti berbelanja kepada teman sendiri.</p>
+      </div>
+      <div class="value-card">
+        <span>🌷</span>
+        <p><strong>Estetik</strong><br>Desain yang manis, unik, dan selalu mengikuti tren terkini.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search Bar -->
+  <div class="search-bar" role="search">
+   <input
+      type="text"
+      id="searchInput"
+      class="search-bar__input"
+      placeholder="Cari aksesoris impianmu…"
+      aria-label="Cari produk"
+        />
+      <button class="search-bar__btn" id="searchBtn" aria-label="Cari">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </button>
+  </div>
+
+<!-- KATEGORI -->
+<section class="kategori-section" id="kategori">
+  <h2>Kategori 🎀</h2>
+  <div class="kategori-list">
+    <div class="kat-card" onclick="filterProduct('semua', this)">
+      <span>🛍️</span><p>Semua Produk</p>
+    </div>
+    <div class="kat-card" onclick="filterProduct('keycharm', this)">
+      <span>🔑</span><p>Keycharm</p>
+    </div>
+    <div class="kat-card" onclick="filterProduct('strap-handphone', this)">
+      <span>📱</span><p>Strap Handphone</p>
+    </div>
+    <div class="kat-card" onclick="filterProduct('resin-keycharm', this)">
+      <span>✨</span><p>Resin Keycharm</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUK -->
+<section id="produk">
+  <h2>PRODUCT 🌷</h2>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterProduct('semua', this)">Semua</button>
+    <button class="filter-btn" onclick="filterProduct('keycharm', this)">Keycharm</button>
+    <button class="filter-btn" onclick="filterProduct('strap-handphone', this)">Strap Handphone</button>
+    <button class="filter-btn" onclick="filterProduct('resin-keycharm', this)">Resin Keycharm</button>
+  </div>
+
+  <div class="produk-grid">
+
+    <!-- PRODUK 1 -->
+    <div class="produk-card" data-cat="keycharm" data-price="15000" data-name="Keycharm Bloom" data-stock="25" tabindex="0" role="button" aria-label="Lihat detail Keycharm Bloom" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto1.jpeg" alt="Keycharm Bloom" />
+        <span class="badge badge-popular">Terlaris</span>
+        <span class="cat-tag">Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Keycharm Bloom 🌸</div>
+        <div class="deskripsi">Gantungan kunci berbentuk bunga cantik dengan tambahan lonceng mini berwarna (biru, cokelat, hitam, putih). Minimalis namun tetap berkilau!</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.9 (128)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 15.000</div>
+          <button onclick="event.stopPropagation(); addCart('Keycharm Bloom', 15000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 2 -->
+    <div class="produk-card" data-cat="keycharm" data-price="17000" data-name="Keycharm Colorful" data-stock="18" tabindex="0" role="button" aria-label="Lihat detail Keycharm Colorful" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto2.jpeg" alt="Keycharm Colorful" />
+        <span class="badge badge-new">Baru</span>
+        <span class="cat-tag">Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Keycharm Colorful 🌈</div>
+        <div class="deskripsi">Gantungan kunci bentuk balon doggie yang lucu dalam warna pastel (biru, pink, kuning, hitam). Dilengkapi lonceng gemas dan rantai kristal bintang untuk mempercantik tas atau kuncimu!</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.8 (97)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 17.000</div>
+          <button onclick="event.stopPropagation(); addCart('Keycharm Colorful', 17000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 3 -->
+    <div class="produk-card" data-cat="keycharm" data-price="12000" data-name="Keycharm Dangle" data-stock="30" tabindex="0" role="button" aria-label="Lihat detail Keycharm Dangle" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto3.jpeg" alt="Keycharm Dangle" />
+        <span class="badge badge-sale">Diskon</span>
+        <span class="cat-tag">Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Keycharm Dangle 🎀</div>
+        <div class="deskripsi">Gantungan kunci dangle dengan ornamen pompom dan disertai lonceng yang berantai lucu. Setiap gerakan menghasilkan kilauan yang cantik dan menggemaskan.</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★☆ 4.7 (64)</div>
+        <div class="harga-row">
+          <div>
+            <div class="harga-old">Rp 15.000</div>
+            <div class="harga">Rp 12.000</div>
+          </div>
+          <button onclick="event.stopPropagation(); addCart('Keycharm Dangle', 12000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 4 -->
+    <div class="produk-card" data-cat="keycharm" data-price="10000" data-name="Keycharm Trinket" data-stock="12" tabindex="0" role="button" aria-label="Lihat detail Keycharm Trinket" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto4.jpeg" alt="Keycharm Trinket" />
+        <span class="badge badge-new">Baru</span>
+        <span class="cat-tag">Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Keycharm Trinket 🔮</div>
+        <div class="deskripsi">Gantungan kunci trinket mewah dengan sentuhan feminin yang anggun! Menampilkan liontin hati bertuliskan 'Mezzo Piano', pita kristal berkilau, dan lonceng senada. Cocok untuk gaya yang elegan dan cocok sebagai hadiah spesial.</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.9 (55)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 10.000</div>
+          <button onclick="event.stopPropagation(); addCart('Keycharm Trinket', 10000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 5 -->
+    <div class="produk-card" data-cat="strap-handphone" data-price="20000" data-name="Strap Rope Cute Series" data-stock="20" tabindex="0" role="button" aria-label="Lihat detail Strap Rope Cute Series" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto5.jpeg" alt="Strap Handphone Rope Cute Series 🐻" />
+        <span class="badge badge-popular">Terlaris</span>
+        <span class="cat-tag">Strap Handphone</span>
+      </div>
+      <div class="info">
+        <div class="nama">Strap Rope Cute Series 🐻</div>
+        <div class="deskripsi">Tali strap handphone lucu bahan tali kepang lembut, dilengkapi gantungan karakter imut (beruang dan awan). Anti selip, kuat, dan bikin hp-mu makin estetik! Cocok buat hadiah atau self reward dengan gaya yang super cute🎁</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 5.0 (210)</div>
+        <div class="harga-row">
+          <div>
+            <div class="harga-old">Rp 22.000</div>
+            <div class="harga">Rp 20.000</div>
+          </div>
+          <button onclick="event.stopPropagation(); addCart('Strap Rope Cute Series', 20000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 6 -->
+    <div class="produk-card" data-cat="strap-handphone" data-price="23000" data-name="Strap Honu Turtle" data-stock="15" tabindex="0" role="button" aria-label="Lihat detail Strap Honu Turtle" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto6.jpeg" alt="Strap Honu Turtle" />
+        <span class="badge badge-new">Baru</span>
+        <span class="cat-tag">Strap Handphone</span>
+      </div>
+      <div class="info">
+        <div class="nama">Strap Honu Turtle 🐢</div>
+        <div class="deskripsi">Tali Strap Handphone dengan liontin kura-kura resin warna pastel yang menggemaskan. Tali kuat, nyaman digenggam, dan gak gampang putus. Pas banget buat kamu yang suka gaya soft & aesthetic!</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.8 (88)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 23.000</div>
+          <button onclick="event.stopPropagation(); addCart('Strap Honu Turtle', 23000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 7 -->
+    <div class="produk-card" data-cat="strap-handphone" data-price="23500" data-name="Strap Hello Kitty Series" data-stock="10" tabindex="0" role="button" aria-label="Lihat detail Strap Hello Kitty Series" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto7.jpeg" alt="Strap Hello Kitty Series" />
+        <span class="badge badge-sale">Diskon</span>
+        <span class="cat-tag">Strap Handphone</span>
+      </div>
+      <div class="info">
+        <div class="nama">Strap Hello Kitty Series 🐱</div>
+        <div class="deskripsi"> Buat pecinta Hello Kitty wajib punya! Strap handphone tali kepang dengan bandul Hello Kitty lucu, warna-warni ceria. Selain fungsional, juga jadi statement style buat hp kesayanganmu💕</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★☆ 4.7 (73)</div>
+        <div class="harga-row">
+          <div>
+            <div class="harga-old">Rp 25.000</div>
+            <div class="harga">Rp 23.500</div>
+          </div>
+          <button onclick="event.stopPropagation(); addCart('Strap Hello Kitty Series', 23500)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 8 -->
+    <div class="produk-card" data-cat="resin-keycharm" data-price="10000" data-name="Resin Keycharm Ocean Wave" data-stock="40" tabindex="0" role="button" aria-label="Lihat detail Resin Keycharm Ocean Wave" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto8.jpeg" alt="Resin Keycharm Ocean Wave" />
+        <span class="badge badge-popular">Terlaris</span>
+        <span class="cat-tag">Resin Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Resin Keycharm Ocean Wave 🌊</div>
+        <div class="deskripsi">Gantungan kunci resin bentuk hati dengan isian bintang laut & kerang asli di dalamnya. Unik, cantik, dan cocok jadi oleh-oleh atau hadiah spesial buat orang tersayang 🌊</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 5.0 (312)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 10.000</div>
+          <button onclick="event.stopPropagation(); addCart('Resin Keycharm Ocean Wave', 10000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 9 -->
+    <div class="produk-card" data-cat="resin-keycharm" data-price="12000" data-name="Resin Keycharm Blossom Flower" data-stock="22" tabindex="0" role="button" aria-label="Lihat detail Resin Keycharm Blossom Flower" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto9.jpeg" alt="Resin Keycharm Blossom Flower " />
+        <span class="badge badge-new">Baru</span>
+        <span class="cat-tag">Resin Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Resin Keycharm Blossom Flower 🌸</div>
+        <div class="deskripsi">Gantungan kunci resin bunga asli yang dikeringkan lalu dipreservasi dalam resin bening berkualitas tinggi. Cantik abadi, sehingga memberi kesan natural & elegan disetiap keping bunganya🌼</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.9 (176)</div>
+        <div class="harga-row">
+          <div>
+            <div class="harga-old">Rp 15.500</div>
+            <div class="harga">Rp 12.000</div>
+          </div>
+          <button onclick="event.stopPropagation(); addCart('Resin Keycharm Blossom Flower', 12000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUK 10 -->
+    <div class="produk-card" data-cat="resin-keycharm" data-price="14000" data-name="Resin Keycharm Initial Butterfly" data-stock="8" tabindex="0" role="button" aria-label="Lihat detail Resin Keycharm Initial Butterfly" onclick="openProduct(this)" onkeydown="if(event.key==='Enter'){openProduct(this)}">
+      <div class="card-img-wrap">
+        <img src="poto10.jpeg" alt="Resin Keycharm Initial Butterfly" />
+        <span class="badge badge-popular">Favorit</span>
+        <span class="cat-tag">Resin Keycharm</span>
+      </div>
+      <div class="info">
+        <div class="nama">Resin Keycharm Initial Butterfly 🦋</div>
+        <div class="deskripsi">Gantungan kunci resin personalisasi tas & kunci dengan gantungan huruf inisial resin bertabur glitter emas, dilengkapi kupu-kupu cantik dan tassel elegan. Cocok jadi hadiah bermakna & bikin tas makin stand out! 💛</div>
+        <span class="lihat-detail">Baca selengkapnya →</span>
+        <div class="rating">★★★★★ 4.8 (95)</div>
+        <div class="harga-row">
+          <div class="harga">Rp 14.000</div>
+          <button onclick="event.stopPropagation(); addCart('Resin Keycharm Initial Butterfly', 14000)">+ Keranjang</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="no-results" id="noResults" style="display:none;">😢 Produk tidak ditemukan, coba kata kunci lain ya~</p>
+</section>
+
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- FOOTER -->
+<footer id="footer">
+  <p><strong>Toko N'Charm</strong></p>
+  <p>Jl. Cibolerang No.105,Kota Bandung, Jawa Barat</p>
+  <p>Email: hello@ncharm.id &nbsp;&nbsp;Phone : 62-81918272125</p>
+  <p>
+
+  <div class="footer-social">
+    <!-- INSTAGRAM -->
+    <a href="https://www.instagram.com/ncharm.store?igsh=MTA1Y3dtYnIxZTRxZA==" target="_blank" rel="noopener">
+      <span class="footer-social__icon ig">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="20" height="20" rx="5" stroke="white" stroke-width="2"/>
+          <circle cx="12" cy="12" r="4.5" stroke="white" stroke-width="2"/>
+          <circle cx="17.5" cy="6.5" r="1.2" fill="white"/>
+        </svg>
+      </span>
+      @ncharm.store
+    </a>
+
+    <!-- FACEBOOK -->
+    <a href="https://facebook.com/ncharm.store" target="_blank" rel="noopener">
+      <span class="footer-social__icon fb">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 8.5h2V5.4c-.35-.05-1.55-.15-2.95-.15-2.92 0-4.92 1.83-4.92 5.2v2.8H6.2V17h2.93v8h3.6v-8h2.82l.45-3.75h-3.27v-2.4c0-1.08.3-1.35 1.27-1.35Z" fill="white"/>
+        </svg>
+      </span>
+      N'Charm Store
+    </a>
+
+    <!-- WHATSAPP -->
+    <a href="https://wa.me/6281918272125" target="_blank" rel="noopener">
+      <span class="footer-social__icon wa">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3.5c-4.7 0-8.5 3.8-8.5 8.5 0 1.5.4 2.9 1.1 4.1L3.5 20.5l4.5-1.1c1.2.6 2.6 1 4 1 4.7 0 8.5-3.8 8.5-8.5s-3.8-8.4-8.5-8.4Z" stroke="white" stroke-width="1.6"/>
+          <path d="M9 8.7c.15-.4.3-.4.5-.4h.4c.15 0 .3 0 .45.35.2.5.65 1.65.7 1.8.05.15.1.3 0 .45-.1.2-.15.3-.3.45-.15.15-.3.35-.45.45-.15.15-.3.3-.15.55.15.25.7 1.1 1.5 1.8 1 .9 1.8 1.15 2.05 1.3.25.15.4.1.55-.05.15-.15.65-.7.8-.95.15-.25.3-.2.5-.1s1.35.6 1.6.75c.25.15.4.2.45.3.05.15.05.75-.2 1.45-.25.7-1.4 1.35-1.95 1.4-.5.05-1.05.1-3.5-.75-2.95-1-4.8-4-4.95-4.2-.15-.2-1.15-1.55-1.15-2.95s.75-2.1.95-2.35Z" fill="white"/>
+        </svg>
+      </span>
+      0819-1827-2127
+    </a>
+  </div>
+  <div class="footer-bottom">
+        <p>&copy; 2026 N'Charm. Hak Cipta Dilindungi.</p>
+  </div>
+</footer>
+
+</body>
+</html>
